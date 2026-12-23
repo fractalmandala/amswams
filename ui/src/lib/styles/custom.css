@@ -1,0 +1,70 @@
+/* The only extensions in this project.
+   .no-resize — a native textarea's resize handle is a browser affordance with no Fractalstyler class,
+   and a resized textarea would break out of the frame that owns it.
+   .app-frame — Fractalstyler ships min-height for a full-viewport shell (.hfull-dvh). An app whose
+   regions each own their scrolling needs a definite height, or the tallest region decides the frame
+   and the composer falls off the bottom of the window.
+   Reduced motion — Fractalstyler 2.2.1 declares `--motion-scale: 1` on :root after its own
+   prefers-reduced-motion override, so that override never wins, and .anim-fade-in is absent from the
+   animation:none list. Both are restated here so the app honours the OS setting; drop this block when
+   the stylesheet fixes the cascade.
+   .layout-shell-amswams — the app's own shell scope. Fractalstyler shows .sidebar-right only from
+   its wide breakpoint up and gives .sidebar-left an overlay below its own, which leaves the
+   inspector toggle dead at every narrower width. Both rails are restated under this class so either
+   one opens at any width: in flow above its breakpoint, a fixed drawer below it. The breakpoints are
+   written in rem because a media query resolves rem against the initial root size, so they stay
+   exactly level with ROSTER_BREAKPOINT and INSPECTOR_BREAKPOINT in app.svelte.ts. The shell element
+   itself needs no declarations — the class is the scope. No background or border is set, so the
+   rails keep the surface classes the markup already carries (bg-panel, br-sub / bl-sub).
+   .input::placeholder — Fractalstyler never styles ::placeholder, so the browser default grey
+   (rgb(117,117,117)) lands on the dark input fill at 2.43:1. --text-secondary measures 4.86:1 on
+   that fill in dark and 8.47:1 in light. */
+.no-resize { resize: none; }
+.app-frame { height: 100dvh; }
+
+/* :not(.display-none) keeps the open/closed state in the markup authoritative — .display-none is an
+   unlayered utility, so a bare display rule here would out-specify it and pin both rails open. */
+.layout-shell-amswams .sidebar-left:not(.display-none),
+.layout-shell-amswams .sidebar-right:not(.display-none) { display: block; }
+
+@media (max-width: 64rem) {
+	.layout-shell-amswams .sidebar-left:not(.display-none) {
+		position: fixed;
+		left: 0;
+		top: var(--header-height);
+		z-index: var(--z-modal);
+		height: calc(100dvh - var(--header-height));
+		box-shadow: var(--shadow-lg);
+	}
+}
+
+@media (max-width: 80rem) {
+	.layout-shell-amswams .sidebar-right:not(.display-none) {
+		position: fixed;
+		right: 0;
+		top: var(--header-height);
+		z-index: var(--z-modal);
+		height: calc(100dvh - var(--header-height));
+		box-shadow: var(--shadow-lg);
+	}
+}
+
+.input::placeholder { color: var(--text-secondary); }
+
+/* .pointer-menu — a menu opened at the pointer. Fractalstyler places a .floating box with CSS anchor
+   positioning, which WebKit only gained on macOS 26; before that the box would sit in the viewport's
+   top-left corner. There the menu's own --menu-x and --menu-y, which its logic writes when it opens,
+   place it instead. */
+@supports not (position-area: top) {
+	.pointer-menu {
+		--menu-x: 0;
+		--menu-y: 0;
+		left: calc(var(--menu-x) * 1px);
+		top: calc(var(--menu-y) * 1px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root { --motion-scale: 0; }
+	.anim-fade-in, .anim-fade-out { animation: none; }
+}
